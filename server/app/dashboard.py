@@ -103,10 +103,8 @@ def _camera_status(camera, now_utc):
     }
 
 
-@router.get("/api/dashboard-data/camera-status")
-def camera_status_data(database: Session = Depends(get_database)):
+def camera_status_snapshot(database: Session):
     # Consulta liviana e independiente de los conteos y del filtro del dashboard.
-    # WebAuthMiddleware protege /api/dashboard-data y todos sus subrecursos.
     now_utc = datetime.now(timezone.utc)
     cameras = database.scalars(
         select(Camera)
@@ -115,12 +113,18 @@ def camera_status_data(database: Session = Depends(get_database)):
         .where(Camera.active.is_(True), Branch.active.is_(True))
         .order_by(Camera.branch_id.asc(), Camera.name.asc())
     ).all()
+    return {
+        "checked_at": now_utc.astimezone(LOCAL_TIMEZONE).isoformat(),
+        "offline_after_seconds": CAMERA_ONLINE_SECONDS,
+        "cameras": [_camera_status(camera, now_utc) for camera in cameras]
+    }
+
+
+@router.get("/api/dashboard-data/camera-status")
+def camera_status_data(database: Session = Depends(get_database)):
+    # WebAuthMiddleware protege /api/dashboard-data y todos sus subrecursos.
     return JSONResponse(
-        content={
-            "checked_at": now_utc.astimezone(LOCAL_TIMEZONE).isoformat(),
-            "offline_after_seconds": CAMERA_ONLINE_SECONDS,
-            "cameras": [_camera_status(camera, now_utc) for camera in cameras]
-        },
+        content=camera_status_snapshot(database),
         headers={"Cache-Control": "no-store"}
     )
 

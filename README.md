@@ -62,14 +62,21 @@ PostgreSQL se prepara automáticamente mediante `app.setup_database`.
 ### Probar las notificaciones de cámaras
 
 1. Actualizar el repositorio con `git pull origin master` y reiniciar el servidor.
-2. En la PC del servidor, abrir `http://127.0.0.1:8000/dashboard`. Desde otra PC, usar la dirección HTTPS del sistema. Los navegadores bloquean las notificaciones por HTTP con una IP de red.
-3. En **Notificaciones de cámaras**, pulsar **Activar notificaciones** y aceptar el permiso del navegador.
-4. Pulsar **Probar notificación**. La prueba no modifica cámaras ni conteos. Si Windows no muestra el aviso, revisar sus notificaciones para Chrome/Edge y el modo No molestar.
-5. Para comprobar una caída real, detener temporalmente un cliente de prueba. Al superar 45 segundos sin comunicación se marca OFFLINE y se envía la alerta en la siguiente consulta. Volver a iniciar el cliente al terminar.
+2. Abrir el Dashboard con la IP habitual, por ejemplo `http://192.168.100.16:8000/dashboard`.
+3. En **Notificaciones de cámaras**, pulsar **Descargar notificador Windows (IP / HTTP)**.
+4. Extraer **todos** los archivos del ZIP en una carpeta propia y ejecutar `Iniciar_alertas.cmd` en la PC donde se quieren recibir las alertas. Requiere Windows 10/11 con Windows PowerShell 5.1, incluido en Windows. No requiere Python ni HTTPS.
+5. En la ventana del notificador, pulsar **Probar notificación**. La prueba no modifica cámaras ni conteos. Si Windows no muestra el aviso, revisar las notificaciones de **Windows PowerShell** y el modo No molestar / Asistente de concentración.
+6. Para comprobar una caída real, detener temporalmente un cliente de prueba. Al superar 45 segundos sin comunicación se marca OFFLINE y se envía la alerta en la siguiente consulta. Volver a iniciar el cliente al terminar.
 
-El aviso muestra cámara, sucursal y última comunicación. Se revisan todas las cámaras y sucursales activas, independientemente del filtro del Dashboard, cada 10 segundos. También se avisa si una cámara ya está OFFLINE al activar el monitoreo. Se guarda una alerta por caída en este navegador para evitar repeticiones entre recargas o pestañas; al reconectarse queda lista para avisar ante una nueva caída. **Desactivar notificaciones** detiene los avisos en ese navegador.
+El notificador puede ejecutarse en la PC del servidor o en otra PC con acceso a su IP. Usar **Minimizar al reloj** para dejarlo en segundo plano. **El Dashboard puede cerrarse**; el notificador y la PC deben seguir encendidos. Cerrar su ventana o elegir **Salir** junto al reloj detiene los avisos. No configura servicios ni autoinicio; se vuelve a ejecutar con `Iniciar_alertas.cmd`.
 
-Mantener abierto el Dashboard, aunque esté minimizado. No se detectan nuevas caídas con el Dashboard cerrado, la sesión vencida o la PC suspendida. El ahorro de energía del navegador puede demorar las consultas en segundo plano. Una falla de conexión con el servidor no se interpreta como una caída de todas las cámaras. No es necesario recompilar ni actualizar los ejecutables de los clientes para esta función.
+El aviso muestra cámara, sucursal y última comunicación. Se revisan todas las cámaras y sucursales activas, independientemente del filtro del Dashboard, cada 10 segundos. También se avisa si una cámara ya está OFFLINE al iniciar. Se guarda una alerta por caída en `%LOCALAPPDATA%\SistemaCamara\Alertas` para evitar repeticiones al reiniciar; al reconectarse queda lista para avisar ante una nueva caída. Solo se permite una instancia por servidor y usuario en la sesión de Windows. Una falla de conexión con el servidor no se interpreta como una caída de todas las cámaras.
+
+El ZIP incluye una autorización de **solo lectura del estado de cámaras**, válida por 30 días y vinculada al usuario conectado. La ventana indica su vencimiento. Para renovarla, cerrar el notificador, descargar nuevamente el ZIP y extraerlo en su carpeta. Cambiar la contraseña o desactivar al usuario revoca el acceso. No compartir `config.json`. No se guarda la contraseña del usuario ni se permite usar esta autorización para acceder a otras APIs.
+
+Los avisos se envían con la identidad de Windows PowerShell. En equipos sin la API de notificaciones se usa el aviso del icono junto al reloj como respaldo. No es necesario recompilar ni actualizar los ejecutables de los clientes para esta función.
+
+**Alternativa desde el navegador:** por HTTPS o, en la PC del servidor, `http://127.0.0.1:8000/dashboard`, usar **Activar notificaciones**, aceptar el permiso y pulsar **Probar notificación**. Esta alternativa requiere mantener abierto el Dashboard; el ahorro de energía del navegador puede demorar las consultas en segundo plano. Por HTTP con una IP de red se utiliza el notificador Windows descargable.
 
 ## Cliente desde código fuente
 

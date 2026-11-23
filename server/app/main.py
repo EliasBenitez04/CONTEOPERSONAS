@@ -416,6 +416,7 @@ from app.dashboard import router as dashboard_router
 from app.machine import router as machine_router
 from app.reports import router as reports_router
 from app.security import WebAuthMiddleware
+from app.windows_alerts import router as windows_alerts_router
 
 app.add_middleware(
     TrustedHostMiddleware,
@@ -428,4 +429,5 @@ app.include_router(admin_router)
 app.include_router(machine_router)
 app.include_router(reports_router)
 app.include_router(audit_router)
+app.include_router(windows_alerts_router)
 

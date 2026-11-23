@@ -1,0 +1,32 @@
+SISTEMA CAMARA - NOTIFICACIONES WINDOWS POR IP / HTTP
+
+1. Extraer TODOS los archivos del ZIP en una carpeta propia.
+2. Ejecutar Iniciar_alertas.cmd en la PC donde se quieren recibir los avisos.
+3. Pulsar Probar notificacion y revisar el centro de notificaciones de Windows.
+4. Usar Minimizar al reloj para dejar el notificador funcionando en segundo plano.
+
+Requiere Windows 10/11 con Windows PowerShell 5.1 (incluido en Windows).
+No requiere instalar Python ni HTTPS. Puede ejecutarse en la PC del servidor o en
+otra PC que tenga acceso a la misma direccion IP del sistema.
+
+Consulta todas las camaras y sucursales activas cada 10 segundos. Avisa una vez
+por caida despues de 45 segundos sin comunicacion, incluso si la camara ya estaba
+OFFLINE al iniciar. Al reconectarse queda lista para avisar una nueva caida.
+Una falla de red con el servidor no se interpreta como una caida de las camaras.
+Los incidentes se conservan en LOCALAPPDATA\SistemaCamara\Alertas entre reinicios.
+
+La ventana indica el estado de conexion y la fecha de vencimiento de la
+autorizacion (30 dias). Para renovarla, cerrar el notificador, volver a descargar
+el ZIP desde el Dashboard y extraerlo en su carpeta. Cambiar la clave del usuario
+o desactivarlo revoca la autorizacion. El acceso incluido solo permite consultar
+el estado de las camaras. Guardar la carpeta en esta PC y no compartir config.json.
+
+El Dashboard puede cerrarse. La PC y el notificador deben permanecer encendidos.
+Cerrar la ventana o elegir Salir junto al reloj detiene los avisos. Para volver a
+iniciarlos, ejecutar Iniciar_alertas.cmd. No se configura autoinicio automaticamente.
+Para quitarlo, elegir Salir y eliminar su carpeta; no instala servicios.
+
+Los avisos se muestran mediante Windows PowerShell, con el titulo SISTEMA CAMARA.
+Si no aparecen, habilitar las notificaciones de Windows PowerShell y revisar
+No molestar / Asistente de concentracion. En equipos sin la API de avisos se usa
+el aviso del icono junto al reloj como respaldo.

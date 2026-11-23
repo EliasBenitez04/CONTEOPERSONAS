@@ -34,7 +34,7 @@
 
     function unavailable() {
         if (!window.isSecureContext) {
-            return 'El navegador bloquea las notificaciones por HTTP con una IP de red. Abrí el panel por HTTPS o, en la PC del servidor, por http://127.0.0.1:8000/dashboard.';
+            return 'Para recibir avisos usando tu IP por HTTP, usá el botón Descargar notificador Windows. Extraé el ZIP y ejecutá Iniciar_alertas.cmd en esta PC.';
         }
         if (!('Notification' in window)) return 'Este navegador no admite notificaciones. Usá Chrome o Edge en la PC de monitoreo.';
         if (Notification.permission === 'denied') return 'Notificaciones bloqueadas. Permitilas en la configuración de este sitio del navegador y volvé a cargar el Dashboard.';
@@ -49,6 +49,8 @@
     function render(message = '') {
         const problem = unavailable();
         const enabled = active();
+        enableButton.hidden = !window.isSecureContext;
+        testButton.hidden = !window.isSecureContext;
         enableButton.disabled = Boolean(problem);
         enableButton.textContent = enabled ? 'Desactivar notificaciones' : 'Activar notificaciones';
         testButton.disabled = !enabled;
