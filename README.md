@@ -24,6 +24,7 @@ El cliente actual es V4.4.0. La administración central conserva el protocolo V3
 - FastAPI.
 - Dashboard ejecutivo en tiempo real.
 - Cámaras ONLINE/OFFLINE.
+- Notificaciones del sistema por cámara OFFLINE, con activación y botón de prueba en el Dashboard.
 - Telemetría de clientes, versión, pendientes y errores.
 - CRUD sucursales/cámaras.
 - Registro seguro de clientes por token individual.
@@ -57,6 +58,18 @@ Accesos locales:
 - Auditoría: `http://127.0.0.1:8000/admin/audit`
 
 PostgreSQL se prepara automáticamente mediante `app.setup_database`.
+
+### Probar las notificaciones de cámaras
+
+1. Actualizar el repositorio con `git pull origin master` y reiniciar el servidor.
+2. En la PC del servidor, abrir `http://127.0.0.1:8000/dashboard`. Desde otra PC, usar la dirección HTTPS del sistema. Los navegadores bloquean las notificaciones por HTTP con una IP de red.
+3. En **Notificaciones de cámaras**, pulsar **Activar notificaciones** y aceptar el permiso del navegador.
+4. Pulsar **Probar notificación**. La prueba no modifica cámaras ni conteos. Si Windows no muestra el aviso, revisar sus notificaciones para Chrome/Edge y el modo No molestar.
+5. Para comprobar una caída real, detener temporalmente un cliente de prueba. Al superar 45 segundos sin comunicación se marca OFFLINE y se envía la alerta en la siguiente consulta. Volver a iniciar el cliente al terminar.
+
+El aviso muestra cámara, sucursal y última comunicación. Se revisan todas las cámaras y sucursales activas, independientemente del filtro del Dashboard, cada 10 segundos. También se avisa si una cámara ya está OFFLINE al activar el monitoreo. Se guarda una alerta por caída en este navegador para evitar repeticiones entre recargas o pestañas; al reconectarse queda lista para avisar ante una nueva caída. **Desactivar notificaciones** detiene los avisos en ese navegador.
+
+Mantener abierto el Dashboard, aunque esté minimizado. No se detectan nuevas caídas con el Dashboard cerrado, la sesión vencida o la PC suspendida. El ahorro de energía del navegador puede demorar las consultas en segundo plano. Una falla de conexión con el servidor no se interpreta como una caída de todas las cámaras. No es necesario recompilar ni actualizar los ejecutables de los clientes para esta función.
 
 ## Cliente desde código fuente
 
@@ -167,3 +180,4 @@ client\dist\installer\SetupContePersonas.exe
 ```
 
 El instalador crea `.env` solo si todavía no existe, conserva configuración/SQLite en actualizaciones y puede habilitar autoinicio con watchdog.
+

@@ -3,7 +3,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -80,6 +80,48 @@ def _today_bounds_utc():
         start_local.astimezone(timezone.utc),
         end_local.astimezone(timezone.utc),
         now_local
+    )
+
+
+def _camera_status(camera, now_utc):
+    last_seen = camera.last_seen_at
+    if last_seen is not None and last_seen.tzinfo is None:
+        last_seen = last_seen.replace(tzinfo=timezone.utc)
+    return {
+        "id": camera.id,
+        "branch_id": camera.branch_id,
+        "branch_name": camera.branch.name,
+        "name": camera.name,
+        "online": bool(
+            last_seen
+            and (now_utc - last_seen).total_seconds() <= CAMERA_ONLINE_SECONDS
+        ),
+        "last_seen_at": (
+            last_seen.astimezone(LOCAL_TIMEZONE).isoformat()
+            if last_seen else None
+        )
+    }
+
+
+@router.get("/api/dashboard-data/camera-status")
+def camera_status_data(database: Session = Depends(get_database)):
+    # Consulta liviana e independiente de los conteos y del filtro del dashboard.
+    # WebAuthMiddleware protege /api/dashboard-data y todos sus subrecursos.
+    now_utc = datetime.now(timezone.utc)
+    cameras = database.scalars(
+        select(Camera)
+        .join(Camera.branch)
+        .options(selectinload(Camera.branch))
+        .where(Camera.active.is_(True), Branch.active.is_(True))
+        .order_by(Camera.branch_id.asc(), Camera.name.asc())
+    ).all()
+    return JSONResponse(
+        content={
+            "checked_at": now_utc.astimezone(LOCAL_TIMEZONE).isoformat(),
+            "offline_after_seconds": CAMERA_ONLINE_SECONDS,
+            "cameras": [_camera_status(camera, now_utc) for camera in cameras]
+        },
+        headers={"Cache-Control": "no-store"}
     )
 
 
@@ -203,36 +245,17 @@ def dashboard_data(
 
     camera_query = (
         select(Camera)
+        .join(Camera.branch)
         .options(selectinload(Camera.branch))
-        .where(Camera.active.is_(True))
+        .where(Camera.active.is_(True), Branch.active.is_(True))
         .order_by(Camera.branch_id.asc(), Camera.name.asc())
     )
     if branch_id is not None:
         camera_query = camera_query.where(Camera.branch_id == branch_id)
     cameras = database.scalars(camera_query).all()
 
-    camera_rows = []
-    online_count = 0
-    for camera in cameras:
-        last_seen = camera.last_seen_at
-        if last_seen is not None and last_seen.tzinfo is None:
-            last_seen = last_seen.replace(tzinfo=timezone.utc)
-        online = bool(
-            last_seen
-            and (now_utc - last_seen).total_seconds() <= CAMERA_ONLINE_SECONDS
-        )
-        online_count += int(online)
-        camera_rows.append({
-            "id": camera.id,
-            "branch_id": camera.branch_id,
-            "branch_name": camera.branch.name,
-            "name": camera.name,
-            "online": online,
-            "last_seen_at": (
-                last_seen.astimezone(LOCAL_TIMEZONE).isoformat()
-                if last_seen else None
-            )
-        })
+    camera_rows = [_camera_status(camera, now_utc) for camera in cameras]
+    online_count = sum(int(row["online"]) for row in camera_rows)
 
     client_query = (
         select(ClientDevice)
@@ -327,3 +350,4 @@ def dashboard_data(
         "clients": client_rows,
         "recent_events": recent_events
     }
+

@@ -52,6 +52,15 @@
 
 <div class="row g-3 mb-4"><div class="col-12 col-xl-8"><div class="card panel-card h-100"><div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center"><h5 class="mb-0">Movimiento por hora</h5><span id="updatedAt" class="small text-secondary"></span></div><div class="card-body px-4 pb-4"><canvas id="hourlyChart" height="110"></canvas></div></div></div><div class="col-12 col-xl-4"><div class="card panel-card h-100"><div class="card-header bg-white border-0 pt-4 px-4"><h5 class="mb-0">Estado de cámaras</h5></div><div id="cameraList" class="card-body px-4 pb-4"><div class="text-secondary">Sin cámaras registradas.</div></div></div></div></div>
 
+<div id="cameraAlerts" class="card panel-card mb-4" data-user-id="{{ request.state.user.id }}">
+<div class="card-body px-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+<div><h5 class="mb-1"><i class="bi bi-bell me-2" aria-hidden="true"></i>Notificaciones de cámaras</h5><div id="cameraAlertsStatus" class="small text-secondary" role="status" aria-live="polite">Comprobando notificaciones...</div></div>
+<div class="d-flex flex-wrap gap-2"><button id="enableCameraAlerts" type="button" class="btn btn-outline-dark">Activar notificaciones</button><button id="testCameraAlert" type="button" class="btn btn-outline-primary" disabled>Probar notificación</button></div>
+</div>
+<p class="small text-secondary mt-3 mb-0">Se avisa al superar 45 segundos sin comunicación. Se revisan todas las sucursales cada 10 segundos, independientemente del filtro. Mantené abierto este Dashboard; puede estar minimizado.</p>
+</div></div>
+
 {% if request.state.user.role == 'ADMIN' %}
 <div class="card panel-card mb-4"><div class="card-header bg-white border-0 pt-4 px-4"><h5 class="mb-0">Salud de clientes instalados</h5></div><div id="clientList" class="card-body px-4 pb-4"><div class="text-secondary">Sin clientes registrados.</div></div></div>
 {% endif %}
@@ -59,6 +68,7 @@
 <div class="card panel-card"><div class="card-header bg-white border-0 pt-4 px-4"><h5 class="mb-0">Últimos eventos de hoy</h5></div><div class="card-body p-0"><div class="table-responsive"><table class="table table-hover mb-0"><thead class="table-light"><tr><th class="ps-4">Hora</th><th>Sucursal</th><th>Cámara</th><th>Tipo</th><th>Track ID</th></tr></thead><tbody id="eventsTable"><tr><td colspan="5" class="text-center text-secondary py-4">Sin eventos.</td></tr></tbody></table></div></div></div>
 </main>
 
+<script src="{{ url_for('static', path='/camera-alerts.js') }}?v=1" defer></script>
 <script>
 const branchSelect=document.getElementById('branchSelect');
 if(new URLSearchParams(location.search).get('forbidden')==='1'){document.getElementById('forbiddenAlert').classList.remove('d-none');history.replaceState({},'','/dashboard')}
@@ -73,3 +83,4 @@ async function load(){const q=branchSelect.value?`?branch_id=${encodeURIComponen
 branchSelect.onchange=load;document.getElementById('refreshButton').onclick=load;load();setInterval(load,10000);
 </script>
 </body></html>
+
