@@ -45,6 +45,9 @@ jobs:
       - name: Verify notifier authentication and HTTP download
         working-directory: server
         run: python -m unittest discover -s tests -p "test_windows_alerts.py" -v
+      - name: Verify cumulative report cutoffs and CSV export
+        working-directory: server
+        run: python -m unittest discover -s tests -p "test_reports.py" -v
       - name: Verify Windows PowerShell notifier syntax and incidents
         if: runner.os == 'Windows'
         shell: powershell

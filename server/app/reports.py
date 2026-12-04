@@ -50,9 +50,17 @@ def _build_event_query(
     end_date: date,
     branch_id: int | None,
     camera_id: int | None,
-    event_type: str | None
+    event_type: str | None,
+    cutoff_date: date | None = None
 ):
     start_utc, end_utc = _normalize_range(start_date, end_date)
+    if cutoff_date is not None:
+        if not start_date <= cutoff_date <= end_date:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="La fecha de corte debe estar dentro del rango seleccionado"
+            )
+        _, end_utc = _normalize_range(start_date, cutoff_date)
     query = (
         select(CountEvent)
         .options(
@@ -84,6 +92,20 @@ def _local_datetime(value: datetime):
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
     return value.astimezone(LOCAL_TIMEZONE)
+
+
+def _load_report_events(database: Session, query, cutoff_hour: int | None):
+    events = database.scalars(
+        query.order_by(CountEvent.occurred_at.asc())
+    ).all()
+    if cutoff_hour is None:
+        return events
+    # El corte se aplica a cada dia en hora de Paraguay. Por ejemplo, 11
+    # incluye 00:00 <= hora < 11:00, tambien cuando se consultan varios dias.
+    return [
+        event for event in events
+        if _local_datetime(event.occurred_at).hour < cutoff_hour
+    ]
 
 
 def _empty_bucket():
@@ -139,21 +161,21 @@ def reports_data(
     camera_id: int | None = Query(default=None, gt=0),
     event_type: str | None = Query(default=None),
     detail_limit: int = Query(default=500, ge=1, le=2000),
+    cutoff_date: date | None = Query(default=None),
+    cutoff_hour: int | None = Query(default=None, ge=0, le=24),
     database: Session = Depends(get_database)
 ):
     query = _build_event_query(
-        start_date, end_date, branch_id, camera_id, event_type
+        start_date, end_date, branch_id, camera_id, event_type, cutoff_date
     )
-    events = database.scalars(
-        query.order_by(CountEvent.occurred_at.asc())
-    ).all()
+    events = _load_report_events(database, query, cutoff_hour)
 
     entries = sum(1 for event in events if event.event_type == "IN")
     exits = sum(1 for event in events if event.event_type == "OUT")
 
     days = []
     current = start_date
-    while current <= end_date:
+    while current <= (cutoff_date or end_date):
         days.append(current)
         current += timedelta(days=1)
 
@@ -240,7 +262,9 @@ def reports_data(
             "end_date": end_date.isoformat(),
             "branch_id": branch_id,
             "camera_id": camera_id,
-            "event_type": event_type
+            "event_type": event_type,
+            "cutoff_date": cutoff_date.isoformat() if cutoff_date else None,
+            "cutoff_hour": cutoff_hour
         },
         "totals": {
             "entries": entries,
@@ -284,14 +308,14 @@ def export_reports_csv(
     branch_id: int | None = Query(default=None, gt=0),
     camera_id: int | None = Query(default=None, gt=0),
     event_type: str | None = Query(default=None),
+    cutoff_date: date | None = Query(default=None),
+    cutoff_hour: int | None = Query(default=None, ge=0, le=24),
     database: Session = Depends(get_database)
 ):
     query = _build_event_query(
-        start_date, end_date, branch_id, camera_id, event_type
+        start_date, end_date, branch_id, camera_id, event_type, cutoff_date
     )
-    events = database.scalars(
-        query.order_by(CountEvent.occurred_at.asc())
-    ).all()
+    events = _load_report_events(database, query, cutoff_hour)
 
     output = io.StringIO()
     output.write("\ufeff")
@@ -317,7 +341,8 @@ def export_reports_csv(
 
     filename = (
         f"reporte_conteo_{start_date.isoformat()}_"
-        f"{end_date.isoformat()}.csv"
+        f"{(cutoff_date or end_date).isoformat()}"
+        f"{f'_hasta_{cutoff_hour:02d}00' if cutoff_hour is not None else ''}.csv"
     )
     return StreamingResponse(
         iter([output.getvalue()]),
